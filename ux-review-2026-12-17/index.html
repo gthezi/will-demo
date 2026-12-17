@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Will 项目｜客户端恢复与独立 UI/UX 设计审查报告</title>
+  <style>
+    :root {
+      --bg: #f8f7f4;
+      --surface: #ffffff;
+      --surface-soft: #f2f0ea;
+      --ink: #1e231f;
+      --ink-2: #525951;
+      --ink-3: #7c837a;
+      --border: #e2dfd7;
+      --accent: #275347;
+      --accent-soft: #e9f2ee;
+      --warn: #9a6418;
+      --warn-soft: #fcf4e4;
+      --danger: #b03e28;
+      --danger-soft: #fbece9;
+      --info: #26598a;
+      --info-soft: #eaf2fa;
+      --radius: 10px;
+      --shadow: 0 2px 10px rgba(24, 32, 26, 0.04);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.7;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 250px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    aside.toc {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: #f1efe9;
+      border-right: 1px solid var(--border);
+      padding: 28px 20px;
+    }
+    .toc-brand {
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .toc-sub {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-bottom: 22px;
+    }
+    .toc nav a {
+      display: block;
+      padding: 7px 10px;
+      margin-bottom: 3px;
+      border-radius: 6px;
+      color: var(--ink-2);
+      text-decoration: none;
+      font-size: 13.5px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .toc nav a:hover {
+      background: rgba(39, 83, 71, 0.08);
+      color: var(--accent);
+    }
+    main {
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 40px 44px 100px;
+    }
+    header.hero {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 28px;
+      margin-bottom: 36px;
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 3px 10px;
+      border-radius: 99px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-size: 30px;
+      line-height: 1.25;
+      margin: 0 0 10px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .hero-meta {
+      color: var(--ink-2);
+      font-size: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 12px;
+    }
+    section {
+      margin-bottom: 56px;
+      scroll-margin-top: 24px;
+    }
+    h2 {
+      font-size: 22px;
+      font-weight: 650;
+      margin: 0 0 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      letter-spacing: -0.01em;
+    }
+    h3 {
+      font-size: 17px;
+      font-weight: 600;
+      margin: 26px 0 10px;
+      color: var(--ink);
+    }
+    p { margin: 0 0 12px; color: var(--ink-2); }
+    strong { color: var(--ink); }
+    ul, ol { margin: 0 0 14px; padding-left: 20px; color: var(--ink-2); }
+    li { margin-bottom: 6px; }
+    code {
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 12.5px;
+      background: var(--surface-soft);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #204439;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin: 20px 0;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-3);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+    .card-big {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .callout {
+      border-left: 3px solid var(--accent);
+      background: var(--accent-soft);
+      padding: 14px 18px;
+      border-radius: 0 8px 8px 0;
+      margin: 16px 0;
+      color: var(--ink);
+      font-size: 14.5px;
+    }
+    .callout.warn {
+      border-left-color: var(--warn);
+      background: var(--warn-soft);
+    }
+    .callout.danger {
+      border-left-color: var(--danger);
+      background: var(--danger-soft);
+    }
+    .tag {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    .tag-usability { background: var(--danger-soft); color: var(--danger); }
+    .tag-infer { background: var(--warn-soft); color: var(--warn); }
+    .tag-consist { background: var(--info-soft); color: var(--info); }
+    .tag-taste { background: #f1eaf8; color: #5b378a; }
+    .tag-test { background: #eceeea; color: #485046; }
+    .tag-live { background: var(--accent-soft); color: var(--accent); }
+    .tag-hist { background: #eef1f4; color: #465768; }
+    .tag-sketch { background: #fff3d6; color: #8c5a00; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      font-size: 13.5px;
+      margin: 16px 0 24px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-soft);
+      font-weight: 600;
+      color: var(--ink);
+    }
+    tr:last-child td { border-bottom: none; }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin: 16px 0 24px;
+    }
+    .compare-grid.cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    figure.shot {
+      margin: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+    }
+    figure.shot img {
+      width: 100%;
+      height: auto;
+      display: block;
+      cursor: zoom-in;
+      border-bottom: 1px solid var(--border);
+      background: #eee;
+    }
+    figure.shot figcaption {
+      padding: 12px 14px;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+    figure.shot figcaption strong {
+      display: block;
+      font-size: 13.5px;
+      margin-bottom: 4px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .qa-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      margin-bottom: 14px;
+    }
+    .qa-q {
+      font-weight: 650;
+      font-size: 15.5px;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+    .lesson-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+    }
+    .lesson-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 20px;
+      align-items: start;
+      margin-top: 12px;
+    }
+    .sketch-box {
+      background: #fbfaf6;
+      border: 1.5px dashed #b9beae;
+      border-radius: 10px;
+      padding: 18px;
+      margin: 16px 0;
+    }
+    .sketch-wire {
+      display: grid;
+      grid-template-columns: 180px 1fr 260px;
+      gap: 14px;
+      font-size: 12.5px;
+      margin-top: 10px;
+    }
+    .sketch-pane {
+      background: #fff;
+      border: 1px solid #d5d8cd;
+      border-radius: 6px;
+      padding: 12px;
+    }
+    .sketch-pane h4 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      color: var(--accent);
+    }
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 20, 17, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 92vh;
+      border-radius: 6px;
+      box-shadow: 0 12px 48px rgba(0, 0, 0, 0.45);
+    }
+    .lightbox-cap {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #f0f2ee;
+      background: rgba(0, 0, 0, 0.65);
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 13px;
+    }
+    @media (max-width: 1024px) {
+      .layout { grid-template-columns: 1fr; }
+      aside.toc { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .summary-grid, .compare-grid, .compare-grid.cols-3, .lesson-grid, .sketch-wire { grid-template-columns: 1fr; }
+      main { padding: 24px 18px 60px; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside class="toc">
+    <div class="toc-brand">Will UI/UX 独立审查</div>
+    <div class="toc-sub">2026-12-17 · 隔离实机复现版</div>
+    <nav>
+      <a href="#sec-summary">1. 简明结论</a>
+      <a href="#sec-recovery">2. 版本恢复与实测清单</a>
+      <a href="#sec-compare">3. 多版本真实界面对比</a>
+      <a href="#sec-scenarios">4. 六大场景（A–F）实测</a>
+      <a href="#sec-figma">5. 产品计划书与 14 页 Figma</a>
+      <a href="#sec-refs">6. 外部优秀产品与设计参考</a>
+      <a href="#sec-12q">7. 十二个核心问题独立回答</a>
+      <a href="#sec-priority">8. 改进优先级与草图建议</a>
+      <a href="#sec-learn">9. 给你的审美与设计学习指南</a>
+    </nav>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <span class="eyebrow">Independent Product &amp; UI/UX Audit</span>
+      <h1>Will 项目｜客户端恢复与独立 UI/UX 设计审查报告</h1>
+      <p>本报告基于从 <code>github.com/gthezi/will-demo</code> 完整恢复的隔离工作副本，实际运行并体验了早期原型、<code>main</code> 展示版、P1 Windows 候选版、P1 独立配色版、W1、W2、V1 与 V2 共 8 个版本形态，逐页检视了 14 页 Figma 视觉稿与项目计划书，并结合外部成熟生产力产品设计规范给出独立判断。</p>
+      <div class="hero-meta">
+        <span><strong>审查边界：</strong>仅调查与建议，零代码修改，零远端变更</span>
+        <span><strong>实测基准：</strong>1440×900 / 1366×768 / 1024×700 · 日间/夜间 · 隔离浏览器上下文</span>
+        <span><strong>提示：</strong>点击任意截图可全屏放大查看细节</span>
+      </div>
+    </header>
+
+    <!-- 1. 简明结论 -->
+    <section id="sec-summary">
+      <h2>1. 简明结论（3 分钟速览）</h2>
+      <div class="summary-grid">
+        <div class="card">
+          <div class="card-title">整体设计水平判断</div>
+          <div class="card-big">中上原型 · 接近可用 MVP</div>
+          <p><strong>工程底座扎实</strong>（6 版本单测全过、状态口径严密、数据校验与防重严谨），<strong>V2 视觉气质已摆脱廉价 AI 模板感</strong>；但信息架构仍带"仪表盘拼装"惯性，距离让人每天主动打开的成熟桌面软件还差一次聚焦整理。</p>
+        </div>
+        <div class="card">
+          <div class="card-title">当前最佳后续开发基线</div>
+          <div class="card-big">V2 视觉统一版</div>
+          <p>分支 <code>codex/will-visual-v2-20261107</code>（<code>6e30a29</code>）。它完整继承了 W1 项目详情、W2 独立 AI 工作区与持久化草案，并用暖纸墨绿细线体系实现了全站视觉统一与日历可读性跃升。</p>
+        </div>
+        <div class="card">
+          <div class="card-title">旧电脑文件补充结论</div>
+          <div class="card-big">无需回旧电脑补充</div>
+          <p>远程仓库已完整包含所有源码分支、14 页 Figma PDF 原件、Word 计划书原件、历史验收截图与设计文档。本地已 100% 恢复并零错误运行。</p>
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <div class="card">
+          <h3 style="margin-top:0;color:var(--danger);">最大的三个问题</h3>
+          <ol>
+            <li><span class="tag tag-usability">客观可用性</span><strong>首页"同一任务重复 3 处"且缺乏单一行动中心：</strong>示例数据里的「完善首页布局」在首屏同时出现在「近期截止」「待办清单」和右侧「12/17 的安排」里，用户打开后反而要费神分辨该在哪里操作。</li>
+            <li><span class="tag tag-usability">客观可用性</span><strong>顶部全局栏冗余 + AI 入口三处分裂：</strong>顶栏塞了 5 个按钮/标签，且「左侧 AI 工作区」「右上角 AI 助手抽屉」「快速添加 → AI 输入」三处入口并存；甚至身处 AI 工作区页面时，右上角仍保留着「AI 助手」抽屉按钮。</li>
+            <li><span class="tag tag-consist">一致性判断</span><strong>字阶碎片化 + 日期/看板交互偏"表单化"：</strong>单页同时出现 10–11 种字号（10px–22px）；手动添加弹窗的日期框设了 <code>readonly</code> 无法键盘直接输入；项目看板不支持拖拽，每张任务卡塞了一个沉重的下拉框。</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;color:var(--accent);">最值得保留的三个优点</h3>
+          <ol>
+            <li><strong>「先核对、再确认」的 AI 草案人机协同闭环：</strong>W2/V2 的草案审阅、批次目标项目、暂存恢复、幂等防重与确认后"查看项目 / 查看日历"直达跳转，是非常克制且可信赖的 AI 产品交互范式。</li>
+            <li><strong>V2 的暖纸墨绿"账本/书页"视觉气质：</strong>跳出了千篇一律的紫蓝渐变和 AntD 卡片套卡片（Box-in-Box）模板感，具有独特的安静、克制、适合大学学习/科研场景的书卷辨识度。</li>
+            <li><strong>严谨的领域时间口径与防御式工程基础：</strong>区分"日程（具体时刻）""日期截止（不虚构时刻）""无截止日期任务"，全站 0 控制台报错、密集数据下月历行高稳定、长中文标题自然换行不崩版。</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>建议设计方向：</strong>坚持 <strong>V2 的暖纸墨绿书页气质（Editorial / Ledger）</strong>，吸收 <strong>Figma 稿的「留白时间块」产品灵魂与「去顶栏」空间感</strong>，以及 <strong>Things 3 / Todoist / Linear 的信息克制规律</strong>——把 Will 从"功能齐全的个人任务后台"打磨成"<strong>安静、清晰、帮大学生腾出整块时间做重要事的桌面工作台</strong>"。<br/>
+        <strong>下一阶段最值得做的 3 件小事（无需等后端）：</strong>① 瘦身全局顶栏并统一 AI 入口心智；② 重构首页信息分工，消除同一任务三重重复并补齐"今日日程 vs 待办"分流；③ 收敛字阶为 5 级并修掉表单/看板交互小摩擦（日期键盘输入、轻量化状态切换、Toast 浮层反馈）。
+      </div>
+    </section>
+
+    <!-- 2. 版本恢复清单 -->
+    <section id="sec-recovery">
+      <h2>2. 版本恢复清单与实测状态</h2>
+      <p>远程仓库 <code>https://github.com/gthezi/will-demo</code> 已完整克隆至独立源码目录 <code>will-demo-repo/</code>，并在 <code>will-worktrees/</code> 为全部目标版本创建只读隔离 worktree。6 个 React 源码版本的 <code>package-lock.json</code> 哈希完全一致（<code>F2AB5C348A46</code>），均通过 <code>npm ci</code> 零错误安装依赖。</p>
+      <table>
+        <thead>
+          <tr>
+            <th>版本代号</th>
+            <th>Git 分支</th>
+            <th>Commit</th>
+            <th>运行与测试</th>
+            <th>体验方式</th>
+            <th>核心定位与演化节点</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>V0.1 原型</strong></td>
+            <td>各源码分支根目录</td>
+            <td><code>Will_PC_交互原型_V0_1.html</code></td>
+            <td>浏览器直接打开</td>
+            <td><span class="tag tag-live">实机运行+截图</span></td>
+            <td>最初单文件深色交互原型：大 Hero Banner + 甘特风截止条 + 右下角浮动快添。</td>
+          </tr>
+          <tr>
+            <td><strong>main 展示版</strong></td>
+            <td><code>origin/main</code></td>
+            <td><code>b391e5a</code></td>
+            <td>本地静态服务器</td>
+            <td><span class="tag tag-live">实机运行+截图</span></td>
+            <td>GitHub Pages 产物：根目录为早期极简 P0 空壳，<code>/prototype/</code> 为已发布 P1 网页预览。</td>
+          </tr>
+          <tr>
+            <td><strong>P1 Windows 版</strong></td>
+            <td><code>codex/windows-demo-2026-11-07</code></td>
+            <td><code>2497c02</code></td>
+            <td>Vite 正常 · 单测 57/57 通过 · 0 报错</td>
+            <td><span class="tag tag-live">实机交互+全页截图</span></td>
+            <td>历史基准展示版：React + Electron，AntD 蓝白卡片风格，含日历/项目/AI 抽屉/主题。</td>
+          </tr>
+          <tr>
+            <td><strong>P1 独立配色版</strong></td>
+            <td><code>codex/will-p1-codex-colors-20261107</code></td>
+            <td><code>0290124</code></td>
+            <td>Vite 正常 · 单测 57/57 通过 · 0 报错</td>
+            <td><span class="tag tag-live">实机交互+全页截图</span></td>
+            <td>基于 P1 布局仅替换中性灰/深炭黑配色（无 W1/W2 新功能），夜间比 P1 更沉稳。</td>
+          </tr>
+          <tr>
+            <td><strong>W1 工作台版</strong></td>
+            <td><code>codex/will-workbench-w1-review-20261106</code></td>
+            <td><code>68fe267</code></td>
+            <td>Vite 正常 · 单测全通过 · 0 报错</td>
+            <td><span class="tag tag-live">实机交互+全页截图</span></td>
+            <td>引入项目详情页（概览/任务/资料）、任务看板、项目模板与无截止日期任务模型。</td>
+          </tr>
+          <tr>
+            <td><strong>W2 AI 工作区</strong></td>
+            <td><code>codex/will-workbench-w2-20261106</code></td>
+            <td><code>29f9e45</code></td>
+            <td>Vite 正常 · 单测全通过 · 0 报错</td>
+            <td><span class="tag tag-live">实机交互+全页截图</span></td>
+            <td>新增独立「AI 工作区」页面、会话历史、可暂存恢复草案、任务拆解与 Drawer 共享状态。</td>
+          </tr>
+          <tr>
+            <td><strong>V1 视觉改进</strong></td>
+            <td><code>codex/will-visual-v1-20261107</code></td>
+            <td><code>d8375de</code></td>
+            <td>Vite 正常 · 单测全通过 · 0 报错</td>
+            <td><span class="tag tag-live">实机交互+全页截图</span></td>
+            <td>首次引入暖纸墨绿无框账本风（覆盖首页、AI 工作区与 Drawer），但日历/项目仍留旧卡片风。</td>
+          </tr>
+          <tr>
+            <td><strong>V2 视觉统一</strong></td>
+            <td><code>codex/will-visual-v2-20261107</code></td>
+            <td><code>6e30a29</code></td>
+            <td>Vite 正常 · 单测 84/84 通过 · 0 报错</td>
+            <td><span class="tag tag-live">实机+全流程压力体验</span></td>
+            <td>将暖纸墨绿细线体系统一到日历、项目、看板、设置与公共列表，修复密集日历行高稳定性。</td>
+          </tr>
+          <tr>
+            <td><strong>产品规划与资料</strong></td>
+            <td><code>docs/project-memory-2026-11-06</code><br/><code>docs/w3-product-plan-20261107</code></td>
+            <td><code>0e51698</code><br/><code>e256eab</code></td>
+            <td>文档分支</td>
+            <td><span class="tag tag-hist">逐页审阅 PDF + DOCX</span></td>
+            <td>含 14 页 Figma 视觉稿原件、30 页项目计划书原件、W3 资料库规划及历史顾问审阅记录。</td>
+          </tr>
+        </tbody>
+      </table>
+      <p><strong>关于旧电脑补充材料：</strong>本轮审查所需的全部源码、设计原件与历史证据均已从远端完整恢复，<strong>没有任何阻断性缺失</strong>。唯一可选补充项为"11 月 7 日现场展示后的真实同学试用反馈记录"或"Frank 服务端最新接口定稿（如有）"，但这不影响本轮 UI/UX 审查与前端改进决策。</p>
+    </section>
+
+    <!-- 3. 多版本真实界面对比 -->
+    <section id="sec-compare">
+      <h2>3. 多版本真实界面并排对比</h2>
+      <p>所有截图均在同一台 Windows 电脑、隔离浏览器上下文、相同缩放（100%）与相同示例数据下实机采集。使用下方标签切换不同页面维度对比。</p>
+
+      <div class="tabs" data-tab-group="compare">
+        <button class="tab-btn active" data-tab="cmp-home">首页演变（6 版本）</button>
+        <button class="tab-btn" data-tab="cmp-cal">日历页对比（P1 vs V1 vs V2）</button>
+        <button class="tab-btn" data-tab="cmp-proj">项目与看板（P1 vs V2）</button>
+        <button class="tab-btn" data-tab="cmp-ai">AI 抽屉 vs AI 工作区</button>
+        <button class="tab-btn" data-tab="cmp-dark">夜间主题（P1 vs 独立配色 vs V2）</button>
+        <button class="tab-btn" data-tab="cmp-resp">空状态与窄屏（1366 / 1024）</button>
+      </div>
+
+      <!-- Tab 1: Home -->
+      <div class="tab-panel active" id="cmp-home">
+        <div class="compare-grid">
+          <figure class="shot">
+            <img src="screenshots/legacy/v0-1-prototype-1440.png" alt="V0.1 HTML原型" />
+            <figcaption><strong><span class="tag tag-live">实机</span> V0.1 早期 HTML 交互原型</strong>深蓝夜色 + 顶部大 Hero Banner（装饰星环占掉 1/4 首屏）+ 甘特风格红色时间条 + 右下角浮动快添按钮。偏概念展示，不适合高频日常查看。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/p1-win/02-home-light-1440.png" alt="P1 Windows候选版首页" />
+            <figcaption><strong><span class="tag tag-live">实机</span> P1 Windows 展示版（2497c02）</strong>典型 AntD 蓝白 SaaS 卡片风：浅蓝渐变顶卡 + 圆环进度 + 白底圆角盒。工整可靠，但卡片边框感强；「完善首页布局」在首屏重复出现 3 次。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/p1-colors/02-home-light-1440.png" alt="P1 独立配色版首页" />
+            <figcaption><strong><span class="tag tag-live">实机</span> P1 独立配色版（0290124）</strong>保留 P1 全部布局，仅把顶部浅蓝渐变改为浅灰、画布偏纯白。消除了廉价渐变，但本质仍是表面换肤，未解决布局重复与 W1/W2 功能缺失。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/w2/02-home-light-1440.png" alt="W2 AI工作区版首页" />
+            <figcaption><strong><span class="tag tag-live">实机</span> W2 工作台版（29f9e45）</strong>继承 W1 把「继续最近的项目」提到右侧顶部（比 P1 更符合工作流），左侧新增「AI 工作区」入口，但视觉仍停留在冷蓝白卡片框架。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/v1/02-home-light-1440.png" alt="V1 视觉改进版首页" />
+            <figcaption><strong><span class="tag tag-live">实机</span> V1 视觉改进版（d8375de）</strong>最大转折点：去卡片化、暖米白纸感底色 <code>#f6f3ec</code> + 墨绿主色 <code>#2f5d50</code> + 细分割线 + 线性进度条替代圆环。气质瞬间安静高级。但顶部的静态反馈条把内容下推了约 70px。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/v2/02-home-light-1440.png" alt="V2 视觉统一版首页" />
+            <figcaption><strong><span class="tag tag-live">实机</span> V2 视觉统一版（6e30a29）</strong>延续 V1 首页并把整套语言推向全站。视觉最耐看，但仍遗留两项结构问题：① 顶栏 5 控件偏重；② 「完善首页布局」仍在 3 处重复出现。</figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <!-- Tab 2: Calendar -->
+      <div class="tab-panel" id="cmp-cal">
+        <div class="compare-grid cols-3">
+          <figure class="shot">
+            <img src="screenshots/p1-win/05-calendar-light-1440.png" alt="P1 日历" />
+            <figcaption><strong><span class="tag tag-live">实机</span> P1 日历</strong>每个日期格都是独立圆角边框小卡片，视觉噪音高；事项条单行胶囊被严重截断（如 <code>日程 · 技术组讨...</code>），必须点进去才能看清。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/v1/05-calendar-light-1440.png" alt="V1 日历" />
+            <figcaption><strong><span class="tag tag-live">实机</span> V1 日历（过渡态割裂）</strong>仅换了暖底色和墨绿选中框，但日期格仍然是圆角灰块卡片、事项条仍单行截断，与 V1 无框首页存在明显风格断层。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/v2/05-calendar-light-1440.png" alt="V2 日历" />
+            <figcaption><strong><span class="tag tag-live">实机</span> V2 日历（质变提升）</strong>改用无框横向细网格，事项条升级为两行排版（状态+时刻 / 标题），标题完整可读！右侧选中日清单与主网格浑然一体。</figcaption>
+          </figure>
+        </div>
+        <div class="compare-grid">
+          <figure class="shot">
+            <img src="screenshots/history-ref/v2-dense-calendar-acceptance.png" alt="V2 密集日历历史验收图" />
+            <figcaption><strong><span class="tag tag-hist">历史验收参考图</span> V2 极端密集日程（10 项/天）</strong>出处：<code>wt-v2/docs/visual-v2-acceptance/after/calendar-1440-light.png</code>。单日 10 项时格高固定 124px 不变形，右上角显示 <code>+8</code>，右侧清单超长中文标题自然换行且标签不挤压正文。</figcaption>
+          </figure>
+          <div class="card">
+            <h3 style="margin-top:0;">日历页独立诊断</h3>
+            <ul>
+              <li><span class="tag tag-live">已显著改善</span> V2 相比 P1/V1 是<strong>真正改善使用体验的升级</strong>，不是表面换肤——两行事项条让月视图从"只能看有几个点"变成了"能直接读出周四有什么事"。</li>
+              <li><span class="tag tag-usability">客观可用性</span> <strong>缺少「周视图 / 时间轴视图」：</strong>对于大学生来说，月视图看 DDL 很好，但安排某一天密集的课程、实验与讨论（场景 F），没有按小时纵轴展开的周/日时间轴，无法一眼看出"哪段有空闲"（这正是 Figma PG-03 强调的「留白」痛点）。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Projects -->
+      <div class="tab-panel" id="cmp-proj">
+        <div class="compare-grid">
+          <figure class="shot">
+            <img src="screenshots/p1-win/06-projects-light-1440.png" alt="P1 项目页" />
+            <figcaption><strong><span class="tag tag-live">实机</span> P1 项目与待办</strong>双栏大白卡片直接平铺全部安排，无独立项目详情页。任务变多后卡片高度失衡，难以支撑课程论文等长周期项目。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/v2/06-projects-light-1440.png" alt="V2 项目页" />
+            <figcaption><strong><span class="tag tag-live">实机</span> V2 项目列表</strong>去掉外层大卡片改用顶部细线分栏，仅预览前 3 项，空项目不画 0% 进度条（细节克制），底部提供「打开项目」进入详情。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/v2/07-project-detail-1440.png" alt="V2 项目详情概览" />
+            <figcaption><strong><span class="tag tag-live">实机</span> V2 项目详情（概览）</strong>「概览 / 任务 / 资料」三基础标签清晰，右上角「视图设置」可按需启用论文/流程/协作专用视图，架构扩展性极好。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/scenarios-v2/v2-project-tasks-board.png" alt="V2 项目任务看板（夜间）" />
+            <figcaption><strong><span class="tag tag-live">实机</span> V2 项目任务看板</strong>列头简洁，但<strong>不支持拖拽改状态</strong>，每张任务卡里塞了一个完整的 AntD <code>Select</code> 下拉框，增加了卡片高度与表单感。</figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <!-- Tab 4: AI -->
+      <div class="tab-panel" id="cmp-ai">
+        <div class="compare-grid">
+          <figure class="shot">
+            <img src="screenshots/p1-win/08-ai-drawer-drafts-1440.png" alt="P1 AI抽屉" />
+            <figcaption><strong><span class="tag tag-live">实机</span> P1 AI 侧边抽屉（输入校园通知）</strong>抽屉窄，生成 4 条草案时必须纵向长滚；且右侧抽屉遮挡了主界面内容。但「先编辑/删除再确认」的机制从 P1 起就很稳健。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/w2/09b-ai-workspace-drafts-1440.png" alt="W2 AI工作区" />
+            <figcaption><strong><span class="tag tag-live">实机</span> W2 独立 AI 工作区</strong>左对话 + 右草案审阅双栏展开，效率远高于抽屉！但右侧草案区没有底部 sticky 操作栏，条目多时确认按钮被挤到视口外。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/v2/09b-ai-workspace-drafts-1440.png" alt="V2 AI工作区" />
+            <figcaption><strong><span class="tag tag-live">实机</span> V2 AI 工作区（草案审阅）</strong>修复了底部 sticky 确认栏 + 批次目标项目高亮区 + 往返锚点按钮！<strong>但注意：</strong>① 右上角顶栏依然挂着「AI 助手」抽屉按钮；② 右栏顶部「草案审阅·1个批次」紧贴上边缘被轻微裁切。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/scenarios-v2/v2-ai-confirmed.png" alt="V2 AI确认完成闭环" />
+            <figcaption><strong><span class="tag tag-live">实机</span> V2 确认写入后的闭环反馈（优秀细节）</strong>确认添加 3 项后，原地保留原始输入，并给出「查看项目：课程与学习」和「查看日历」直达按钮，让 AI 建议自然衔接回业务工作区。</figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <!-- Tab 5: Dark -->
+      <div class="tab-panel" id="cmp-dark">
+        <div class="compare-grid cols-3">
+          <figure class="shot">
+            <img src="screenshots/p1-win/04-home-dark-1440.png" alt="P1 夜间主题" />
+            <figcaption><strong><span class="tag tag-live">实机</span> P1 夜间主题</strong>偏冷深蓝底（<code>#0f172a</code>）配高饱和蓝按钮，典型的 Tailwind/SaaS 开发者仪表盘深色风，长时间阅读略显生硬冷峻。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/p1-colors/04-home-dark-1440.png" alt="P1 独立配色夜间" />
+            <figcaption><strong><span class="tag tag-live">实机</span> P1 独立配色夜间</strong>采用中性炭黑灰底，比 P1 蓝黑舒服不少，但主按钮依然刺眼亮蓝，色相与中性炭灰的协调度一般。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/v2/04-home-dark-1440.png" alt="V2 夜间主题" />
+            <figcaption><strong><span class="tag tag-live">实机</span> V2 夜间主题</strong>极低饱和暖炭黑（<code>#171816</code>）+ 柔和鼠尾草绿主按钮（浅绿底配深色字，不刺眼！）。整体最护眼，唯独区块间灰线较暗，层级区分度略平。</figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <!-- Tab 6: Empty & Responsive -->
+      <div class="tab-panel" id="cmp-resp">
+        <div class="compare-grid cols-3">
+          <figure class="shot">
+            <img src="screenshots/v2/01-initial-light-1440.png" alt="V2 初次空状态" />
+            <figcaption><strong><span class="tag tag-live">实机</span> V2 初次使用空状态</strong>干净无废话，但对于真正的新用户而言，引导按钮只有「载入示例数据」，缺少一句"粘贴一条课程通知，让 Will 帮你排好"或"+ 记下第一件事"的真实行动引导。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/v2/03-home-light-1366.png" alt="V2 1366x768" />
+            <figcaption><strong><span class="tag tag-live">实机</span> V2 1366×768 笔记本屏</strong>无横向溢出，核心内容均在首屏可见，双栏比例保持稳健。顶部若能去掉冗余的全局页头，首屏可多展示 2–3 条待办。</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="screenshots/v2/03b-home-light-1024.png" alt="V2 1024x700" />
+            <figcaption><strong><span class="tag tag-live">实机</span> V2 1024×700 窄窗口</strong>自动退化为单栏流式布局，0 横向溢出，阅读完整无遮挡；但右侧月历被推到页面最底部，窄窗查日历需大幅滚动。</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 六大场景实测 -->
+    <section id="sec-scenarios">
+      <h2>4. 六大典型用户场景（A–F）实测记录</h2>
+      <p>以下记录基于在 <strong>V2（与 P1 对照）</strong>上的真实点击与键盘操作体验，严格区分"尚未实现"与"已实现但体验不佳"。</p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:90px;">场景</th>
+            <th style="width:220px;">大学生真实任务</th>
+            <th style="width:110px;">实现状态</th>
+            <th>实测路径与核心体验发现</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>场景 A</strong><br/>晨间速览</td>
+            <td>早晨打开 Will，快速知道今天必须做什么、近期有何 DDL</td>
+            <td><span class="tag tag-infer">已实现 · 体验一般</span></td>
+            <td>首页信息全，但<strong>同一件今天截止的任务同时出现在「近期截止」「待办清单」「右侧日历当日安排」3 个位置</strong>；且没有区分"今天几点要开的会（日程）"和"今天要交的作业（待办）"，扫一眼的认知成本偏高。</td>
+          </tr>
+          <tr>
+            <td><strong>场景 B</strong><br/>快速录入</td>
+            <td>收到课程通知，快速记录任务并填截止时间与项目</td>
+            <td><span class="tag tag-usability">已实现 · 摩擦明显</span></td>
+            <td>需点击顶栏「+ 快速添加」→ 下拉再选「手动添加日程或待办」→ 弹窗填标题 → 鼠标点选日期（<strong><code>DatePicker</code> 设为 <code>readonly</code>，无法键盘直接敲入日期</strong>）→ 选时间 → 选项目 → 保存。全程 6–8 次点击，缺乏 Todoist/Things 3 式的单行快录或快捷键（如 <code>N</code> / <code>Ctrl+K</code>）。</td>
+          </tr>
+          <tr>
+            <td><strong>场景 C</strong><br/>AI 多草案核对</td>
+            <td>输入一段通知 → 生成多条草案 → 改一项、删一项、确认保存</td>
+            <td><span class="tag tag-live">已实现 · 核心亮点</span></td>
+            <td>V2 AI 工作区左对话+右审阅体验很顺畅，确认后还能直接跳回目标项目和日历。<strong>改进空间：</strong>本地规则会把"同学们好"这类称呼误拆为无日期待办（属模拟规则局限），此时界面需要更快的"批量勾选/一键丢弃"能力，而不是逐条点垃圾桶；且顶栏在 AI 页面仍保留 AI 抽屉按钮造成混淆。</td>
+          </tr>
+          <tr>
+            <td><strong>场景 D</strong><br/>论文项目推进</td>
+            <td>准备课程论文，查看进度、管理子任务并调期</td>
+            <td><span class="tag tag-infer">部分实现</span></td>
+            <td>W1/V2 已有项目详情（概览/任务/资料）和列表/看板视图，支持无截止日期任务。<strong>不足：</strong>① 尚不支持任务下拆"子任务（Subtasks）"；② 看板不能拖拽列间移动，每张卡片用下拉框改状态显得笨重；③ 资料标签仍为 W3 占位。</td>
+          </tr>
+          <tr>
+            <td><strong>场景 E</strong><br/>历史检索与逾期重排</td>
+            <td>查找上周记录的事项，或重排已逾期任务</td>
+            <td><span class="tag tag-usability">已实现 · 入口偏深</span></td>
+            <td>首页待办清单右上角藏着一个极小的放大镜图标，展开后才能做关键词和组合筛选（功能其实很强，测试全过，但<strong>发现性极差</strong>）；逾期任务缺少"一键顺延到今天/明天"的快捷操作，必须点开完整编辑弹窗逐个改日期。</td>
+          </tr>
+          <tr>
+            <td><strong>场景 F</strong><br/>密集日程调整</td>
+            <td>发现某天安排太密集，查看并调整具体日程</td>
+            <td><span class="tag tag-infer">部分实现</span></td>
+            <td>V2 月历在单日 10 项极端压力下网格完全不崩，右侧清单可读性极好。<strong>缺失：</strong>没有周视图/日时间轴（Timeblocking）和拖拽改期，用户无法直观感知当天哪些时段冲突、哪段还有 2 小时整块空闲。</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 5. 14页Figma视觉稿对照 -->
+    <section id="sec-figma">
+      <h2>5. 产品计划书与 14 页 Figma 视觉稿独立对照</h2>
+      <p>已逐页检视 <code>Will_Figma视觉稿_14页_2026-11-05.pdf</code>（PG-01 至 PG-15，缺 PG-11 共 14 页）与《Will 项目计划书》正文。下面挑出最具代表性的 4 页原图，说明<strong>应该吸收什么</strong>、<strong>绝不能照搬什么</strong>。</p>
+      <div class="compare-grid">
+        <figure class="shot">
+          <img src="figma-pages/figma-page-02.png" alt="Figma PG-02 今天" />
+          <figcaption><strong><span class="tag tag-hist">Figma 原稿</span> PG-02 今天（最值得吸收的灵魂）</strong>① 顶部无冗余全局导航栏，直接大标题问候；② 提出<strong>「3.0h 完整留白 · 14:00–16:00 是今天唯一的整块」</strong>，极具大学生共鸣；③ 下方左「今日安排」右「待办」，彻底避免同一任务重复！</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="figma-pages/figma-page-03.png" alt="Figma PG-03 日历" />
+          <figcaption><strong><span class="tag tag-hist">Figma 原稿</span> PG-03 日历与留白建议</strong>月/周视图切换 + 右侧时间轴直接标出「留白 3h · 建议用于初稿」以及底部的「+ 让 Will 排一件事」。把 AI 自然融入日历留白，而非做成生硬的聊天窗。</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="figma-pages/figma-page-08.png" alt="Figma PG-08 流程跟进" />
+          <figcaption><strong><span class="tag tag-hist">Figma 原稿</span> PG-08 流程跟进（应作为项目专用视图）</strong>「到哪一步了（时间线）」+「还差什么材料（清单）」非常适合报奖/申研/课程报告。但它应该作为<strong>项目详情内的可选视图</strong>（符合 W1 架构），绝不应独立占一个一级导航！</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="figma-pages/figma-page-05.png" alt="Figma PG-05 项目看板" />
+          <figcaption><strong><span class="tag tag-hist">Figma 原稿</span> PG-05 看板（暴露 Figma 稿的硬伤）</strong>① 左侧一级导航硬塞了 <strong>12 个入口</strong>，严重膨胀；② 筛选胶囊文字被裁切（<code>高等数学</code><code>论文精读</code>），多页存在元素溢卡现象；③ 蓝白卡片配色反而比 V2 暖纸墨绿更平庸。</figcaption>
+        </figure>
+      </div>
+      <div class="callout warn">
+        <strong>对照结论（质疑与保留）：</strong>历史记录中曾认为"白天主题已经比较接近 Figma 视觉稿，无须大改"——但从真实视觉对比看，<strong>V2 的暖纸墨绿美学在桌面端耐看度上已经明显超越了 14 页 Figma 稿的蓝白模板风</strong>。我们应该<strong>保留 V2 的视觉语言与工程架构</strong>，同时把 Figma 稿中最宝贵的 3 个产品设计理念移植进来：<strong>① 去掉沉重的全局顶栏；② 首页左右拆清"日程时间流"与"待办行动"；③ 引入"今日整块留白 / 可用时段"概念。</strong>
+      </div>
+    </section>
+
+    <!-- 6. 外部优秀产品参考 -->
+    <section id="sec-refs">
+      <h2>6. 外部优秀产品与设计规律参考</h2>
+      <p>结合 Stringers 一手 <code>DESIGN.md</code>、Impeccable 反 AI Slop 指南及成熟桌面生产力产品，筛选出最契合 Will 基因的 6 组参考（均附可回溯链接）：</p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:155px;">参考对象与链接</th>
+            <th style="width:170px;">核心设计哲学</th>
+            <th>Will 应具体借鉴的设计规律（而非照抄风格）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Things 3</strong><br/><a href="https://github.com/komako-workshop/stringers/blob/main/design-md/things-3/DESIGN.md" target="_blank">Stringers DESIGN.md</a></td>
+            <td>Content over chrome（内容压过壳子），温暖克制的工艺感</td>
+            <td>① <strong>稀缺强调色原则：</strong>截止日高亮旗标全屏最多出现 1 处，其余留白让正文呼吸；② <strong>用极淡灰底块区分日程，而非框线套卡片</strong>；③ 清晰的「Today / Upcoming」分流，避免重复罗列。</td>
+          </tr>
+          <tr>
+            <td><strong>Todoist</strong><br/><a href="https://github.com/komako-workshop/stringers/blob/main/design-md/todoist/DESIGN.md" target="_blank">Stringers DESIGN.md</a></td>
+            <td>极速录入、白纸黑字、颜色只表达优先级与时间</td>
+            <td>① <strong>一行极速快录（Inline Quick Add）：</strong>无需每次弹大 Modal，输入自然语言直接高亮识别日期并回车保存；② <strong>主画布与侧栏的微弱明度差</strong>（<code>#FFFFFF</code> vs <code>#FCFAF8</code>）配合从文字起点开始的发丝线；③ 日期用语义色小字，标题永远常规深墨字重。</td>
+          </tr>
+          <tr>
+            <td><strong>Linear</strong><br/><a href="https://github.com/komako-workshop/stringers/blob/main/design-md/linear/DESIGN.md" target="_blank">Stringers DESIGN.md</a></td>
+            <td>高密度但不拥挤、键盘优先、极微弱的结构线</td>
+            <td>① <strong>中文字重克制（CJK titles never 600+）：</strong>标题用 500–600 中等字重而非粗黑 700，在 Windows 微软雅黑下尤为显高级；② <strong>紧凑状态微图标（Status Glyph）：</strong>在看板和列表里用小巧的状态图标+点击弹出菜单，替代笨重的 Select 下拉框；③ 暖炭黑夜间底色（V2 已接近此思路）。</td>
+          </tr>
+          <tr>
+            <td><strong>Sunsama</strong><br/><a href="https://www.sunsama.com/" target="_blank">sunsama.com</a></td>
+            <td>平静、有节奏的每日规划，防焦虑的"日界"工作台</td>
+            <td>将「今日待办」与「右侧当日时间轴」自然联动，帮大学生把抽象的作业清单落到今天具体的 2 小时空闲块里——完美呼应 Figma 稿的「留出空间，做重要的事」。</td>
+          </tr>
+          <tr>
+            <td><strong>Super Productivity &amp; DayFlow</strong><br/><a href="https://github.com/super-productivity/super-productivity" target="_blank">super-productivity</a> · <a href="https://github.com/dayflow-js/calendar" target="_blank">dayflow-js</a></td>
+            <td>Local-first 桌面效率工具 + 现代双模型日历引擎</td>
+            <td>① 明确区分 <strong>Fixed Events（固定日程）</strong> 与 <strong>Flexible Tasks（可排期任务）</strong> 的视觉渲染样式；② 若未来扩展周视图/时间块拖拽，可研究 DayFlow 的轻量 React 插件式日历架构，避免手写复杂碰撞算法。</td>
+          </tr>
+          <tr>
+            <td><strong>Impeccable</strong><br/><a href="https://github.com/pbakaus/impeccable" target="_blank">pbakaus/impeccable</a></td>
+            <td>识别并消除 AI 生成界面的模板化"AI Slop"</td>
+            <td>对照其反模式清单：Will 在 P1/W2 阶段曾中招「卡片套卡片」「低对比度灰字」「通用蓝白 SaaS 模板」；V2 已成功消除了其中大部分，下一步需继续消除「过多按钮并排」「多套字号无标尺」等残余工程味。</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 7. 十二个核心问题独立回答 -->
+    <section id="sec-12q">
+      <h2>7. 对 12 个核心问题的独立回答</h2>
+      <p>以下回答明确标注判断性质：<span class="tag tag-usability">客观可用性</span> <span class="tag tag-infer">行为推断</span> <span class="tag tag-consist">一致性判断</span> <span class="tag tag-taste">审美判断</span> <span class="tag tag-test">待用户测试</span></p>
+
+      <div class="qa-item">
+        <div class="qa-q">1. 现有 Will 客户端整体设计处于什么水平？</div>
+        <p><strong>处于"优秀校园竞赛/作品集级可交互原型 → 准 MVP"之间，在同类 AI 快速生成的学生前端中属于上游（约 75–80/100），但距离商业级高频桌面软件（如 Things 3 / Linear / 滴答清单）还有明显距离。</strong>其最强的部分反而是看不见的工程与状态严谨度（84/84 单测、时间边界处理、幂等防重）；最弱的部分是<strong>桌面信息架构的聚焦度</strong>（首屏重复、顶栏冗杂）和<strong>高频微交互的顺手度</strong>（快录、拖拽、键盘流）。</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">2. 如果作为一名普通大学生，你愿意长期使用它吗？最主要的阻力是什么？</div>
+        <p><span class="tag tag-infer">行为推断</span> <span class="tag tag-test">待用户测试</span> <strong>现阶段大概率会在新鲜感过后 3–5 天弃用。</strong>阻力按致命程度排前三：① <strong>没有真实推送提醒与多端同步</strong>（大学生手机看微信群通知，电脑写论文，纯单机且无到点提醒会导致"不敢把重要 DDL 只托付给 Will"）；② <strong>本地规则模拟 AI 泛化能力弱</strong>（真实群通知口语化极强，一旦拆出"同学们好"这类废条目，用户修正成本高于手动记）；③ <strong>手动录入成本略高</strong>（点 6 下才记完一条带日期的待办，不如微信文件传输助手或滴答清单快捷）。</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">3. 现有设计中最值得保留的内容有哪些？</div>
+        <p>① <strong>V2 的暖纸墨绿视觉系统与 Token 规范</strong>（<code>WILL_DESIGN_SYSTEM.md</code> + <code>theme.ts</code> 单一色源）；② <strong>AI 草案「先审阅、可编辑/暂存、人工确认才入库、确认后直达业务页」的完整人机协同范式</strong>；③ <strong>W1 确立的数据模型</strong>（区分日程 / 日期截止 / 无截止日期任务，项目基础三视图 + 按需开启专用视图且隐藏不丢数据）；④ <strong>极稳健的密集数据排版能力</strong>（V2 月历固定格高与长中文换行处理）。</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">4. 最影响产品质感的具体视觉问题是什么？</div>
+        <p><span class="tag tag-consist">一致性判断</span> <span class="tag tag-taste">审美判断</span> ① <strong>全局顶部 Header 过重：</strong>在左侧已有品牌 <code>W.</code> 和导航的前提下，顶部又放了一整条高约 64px 的全局栏，右侧并排 5 个胶囊/按钮，像后台管理系统的工具条，破坏了书页的宁静感；② <strong>字阶失控（10–11 种字号混用）：</strong>从 10px 到 22px 几乎每像素都有，导致标题、正文、元数据的节奏不够利落；③ <strong>微软雅黑粗体偏重 + 暖纸风区块对比偏平：</strong>V2 去掉卡片后，部分次级区块（如设置页、项目列表双栏、夜间模式）因为底色全同、细线极淡，视觉锚点稍显松散；④ <strong>静态大横条反馈（已载入示例数据）：</strong>直接撑开页面把整个工作台往下挤，显生硬。</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">5. 最影响真实使用的具体交互问题是什么？</div>
+        <p><span class="tag tag-usability">客观可用性</span> ① <strong>首页内容三重重复：</strong>同一任务同时占领近期截止、待办清单、右侧当日安排；② <strong>AI 入口三处分裂：</strong>左侧 AI 工作区、顶栏 AI 助手抽屉、快速添加下拉第一项，用户不知道何时该用抽屉、何时该进工作区；③ <strong>手添表单效率低：</strong>日期输入框 <code>readonly</code> 禁用了键盘输入，且缺少全局快捷键和行内快速添加；④ <strong>搜索入口隐蔽：</strong>首页只有一个孤零零的小放大镜图标，缺乏全局搜索（<code>Ctrl+K</code>）；⑤ <strong>看板无拖拽、逾期无一键顺延</strong>。</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">6. P1、W1、W2、V1、V2 和独立配色版本中，哪个最适合作为后续开发基础？为什么？</div>
+        <p><strong>毫无疑问是 V2（<code>codex/will-visual-v2-20261107</code>）。</strong>对比理由：P1 与独立配色版停留在旧数据模型，缺少 W1 项目详情/无日期任务与 W2 AI 工作区；W1/W2 功能完整但视觉仍是冷硬的 AntD 蓝白卡片壳；V1 仅改了首页和 AI，日历/项目存在明显风格割裂；<strong>只有 V2 同时具备最完整的业务底座 + 最统一成熟的设计 Token 体系 + 最扎实的密集数据回归测试（84/84）</strong>。它并不是因为"最新"而胜出，而是实测中唯一在功能、视觉统一性与工程稳定性三项都达标的版本。</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">7. 是否值得在已有代码基础上渐进改进，还是应该较大程度重新设计？</div>
+        <p><strong>绝对应该在 V2 代码基础上渐进改进，不要推倒重写。</strong>具体取舍：① <strong>保留不动（复用率 90%+）：</strong>领域层 <code>src/domain/</code>、持久化与迁移、测试套件、AntD + React + Vite 技术栈（无需换 shadcn/Mantine，现有 AntD Token 定制能力已足够支撑 V2 的精致度）；② <strong>中等重构（只改布局与组件壳）：</strong>全局壳层 <code>WillShell.tsx</code>（瘦身顶栏/合并入口）、首页 <code>HomePage.tsx</code>（消除重复、聚焦今日）；③ <strong>局部打磨（低成本高收益）：</strong>字阶 CSS 变量收敛、Toast 反馈替代横幅、看板轻量化状态切换、行内快录组件。</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">8. 产品组视觉稿与已实现客户端分别有哪些优劣？</div>
+        <p><strong>Figma 14 页稿优势：</strong>产品叙事感强（"留出空间，做重要的事"）、首页"今日安排 vs 待办"分流干净、没有冗余全局顶栏、全局搜索与流程清单设想贴合校园场景。<br/><strong>Figma 稿劣势：</strong>12 个一级导航严重过载、多处排版裁切未收口、缺乏真实密集数据/错误态约束、蓝白配色平庸。<br/><strong>已实现客户端（V2）优势：</strong>真实可运行、状态逻辑极严密、暖纸墨绿视觉更高级、通过"基础三视图+可选专用视图"优雅化解了导航膨胀。<br/><strong>客户端劣势：</strong>偏"功能清单拼装"，缺少"整块留白/时间块"这类直击心智的灵魂视角，且遗留了早期 P1 的沉重顶栏和首页重复区块。</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">9. 哪些成熟产品最值得 Will 学习？具体学习哪些设计？</div>
+        <p>最推荐学三款：① <strong>Things 3</strong>（学"去壳留白"、稀缺高亮色、今日/近期清晰分工）；② <strong>Todoist</strong>（学单行自然语言极速录入、发丝线清单节奏、日期语义色）；③ <strong>Sunsama</strong>（学"今日待办 + 当日可用时间块"联动，把 DDL 转化为可执行时段）。辅助参考 <strong>Linear</strong> 的中文字重克制与紧凑状态微图标。</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">10. 如果由你担任 Will 的产品设计负责人，你会确立怎样的视觉方向、产品气质和交互原则？</div>
+        <p><strong>视觉方向：</strong>「现代校园手账 / 安静书页（Calm Editorial Ledger）」——沿用 V2 暖纸底 <code>#f6f3ec</code> + 墨绿 <code>#2f5d50</code>，但为交互焦点区（如输入卡、当日日程块）引入极轻的纯白 <code>#ffffff</code> 表面分层，让重点自然浮出纸面。<br/><strong>产品气质：</strong>克制、可靠、不制造焦虑的"学习与科研个人协作者"（绝不做成五颜六色的企业后台，也不做成炫技的 AI 聊天玩具）。<br/><strong>三条铁律交互原则：</strong>① <em>一屏只问一件事</em>（同一任务绝不在首屏重复出现 3 次）；② <em>3 秒能记完，1 步能改期</em>（优先行内快录与键盘流）；③ <em>AI 退后一步，人握方向盘</em>（所有 AI 结果清晰标明来源与待确认边界，不越权自动改数据）。</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">11. 如果近期只能做少量工作，最建议优先解决哪几件事？</div>
+        <p>只做 3 件纯前端、零后端依赖、肉眼可见质变的事：① <strong>全局壳层瘦身</strong>（拿掉冗余的全局顶栏或压缩为极简上下文条，明确"AI 工作区 = 深度整理、快捷键/轻浮层 = 随时唤起"，去掉重复按钮）；② <strong>首页去重与重构</strong>（左栏「今日时间线 + 今日必做」，右栏「近期 DDL（不含今天重复项）+ 活跃项目」，把「待办全清单」收归项目/全部待办视角）；③ <strong>录入与反馈顺手化</strong>（顶栏/首页增加单行回车快录框、解除日期框只读限制、把静态反馈横幅改回右上角轻量 Toast）。</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">12. 哪些方面是我本人在产品设计和审美上最值得学习和提高的？</div>
+        <p>你的科研背景赋予了你极强的<strong>逻辑严密性与边界意识</strong>（这从 84 条单测和清晰的数据模型一眼就能看出来），这是很多设计初学者最欠缺的天赋！接下来最值得补齐的 3 块能力是：① <strong>"减法与视觉层级"训练</strong>（学会用留白、字阶和位置关系建立主次，而不是靠不断加边框、加卡片、加按钮解决安全感）；② <strong>"信息架构的单一职责"</strong>（每加一个模块先问：它和页面上已有模块是否展示同一份数据？用户会不会困惑该点哪里？）；③ <strong>"高频微交互的体感敏感度"</strong>（养成用键盘和真实高压数据亲自连续用自己产品 3 天的习惯，比看 100 篇设计理论更能暴露摩擦点）。</p>
+      </div>
+    </section>
+
+    <!-- 8. 改进优先级矩阵 -->
+    <section id="sec-priority">
+      <h2>8. 改进优先级矩阵与首页/壳层重构示意</h2>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:70px;">级别</th>
+            <th style="width:200px;">改进项</th>
+            <th>影响与收益</th>
+            <th style="width:90px;">实现成本</th>
+            <th style="width:110px;">后端依赖</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="tag tag-usability">P0 优先</span></td>
+            <td><strong>首页去重与信息分工重构</strong></td>
+            <td>消除同一任务重复出现 3 次，让"今天打开 Will 看什么"一目了然。高频每日受益。</td>
+            <td>中（1–2 天）</td>
+            <td>无（纯前端）</td>
+          </tr>
+          <tr>
+            <td><span class="tag tag-usability">P0 优先</span></td>
+            <td><strong>顶栏瘦身与 AI 入口收敛</strong></td>
+            <td>消除 3 处 AI 入口分裂与顶部视觉拥挤，为工作区释放 60px+ 首屏高度。</td>
+            <td>低（半天）</td>
+            <td>无（纯前端）</td>
+          </tr>
+          <tr>
+            <td><span class="tag tag-usability">P0 优先</span></td>
+            <td><strong>快录体验与日期输入优化</strong></td>
+            <td>新增单行回车快录、解除日期只读支持键盘输入、逾期任务加"顺延至今天/明天"快捷按钮。</td>
+            <td>低–中（1 天）</td>
+            <td>无（纯前端）</td>
+          </tr>
+          <tr>
+            <td><span class="tag tag-infer">P1 显著改善</span></td>
+            <td><strong>字阶收敛 + 轻量 Toast + 看板去 Select</strong></td>
+            <td>11 种字号收敛为 5 级；反馈横幅改浮层不挤版面；看板用轻量状态点击菜单/拖拽替代重下拉框。</td>
+            <td>中（1–2 天）</td>
+            <td>无（纯前端）</td>
+          </tr>
+          <tr>
+            <td><span class="tag tag-infer">P1 显著改善</span></td>
+            <td><strong>日历增加「周视图 / 留白时段」</strong></td>
+            <td>承接场景 F 与 Figma 稿的「完整留白」亮点，把日程与待办真正打通。</td>
+            <td>中高（3–4 天）</td>
+            <td>无（纯前端）</td>
+          </tr>
+          <tr>
+            <td><span class="tag tag-consist">P2 精细增强</span></td>
+            <td><strong>全局命令搜索（<code>Ctrl+K</code>）与新用户空态引导</strong></td>
+            <td>让跨项目/日程/历史任务检索一步直达；新用户首次打开可直接输入第一条通知。</td>
+            <td>中（1–2 天）</td>
+            <td>无（纯前端）</td>
+          </tr>
+          <tr>
+            <td><span class="tag tag-test">P3 暂缓投入</span></td>
+            <td><strong>多人协作房间、抢课倒计时、论文富文本、换组件库</strong></td>
+            <td>高度依赖真实后端/权限/同步，或投入产出比极低；切忌在核心个人闭环打磨好前过早铺开。</td>
+            <td>极高</td>
+            <td>强依赖服务端</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="sketch-box">
+        <div><span class="tag tag-sketch">设计建议示意 · 非现有产品截图</span> <strong>建议的 V2.5「今天」工作台瘦身与去重结构草图</strong></div>
+        <p style="font-size:13px;margin:6px 0 0;">核心改动：取消全局 64px 顶栏（主题/用户收归侧栏底部），页面直接以大标题开场；左栏专注「今日日程 + 今日必做（单行快录直达）」，右栏专注「近期截止（不含今天重复项）+ 活跃项目 + 紧凑日历」，同一任务全屏只出现一次。</p>
+        <div class="sketch-wire">
+          <div class="sketch-pane" style="background:#eeeee6;">
+            <h4>极简侧栏（展开态 188px）</h4>
+            <div>● <strong>今天</strong></div>
+            <div>○ 日历（月 / 周）</div>
+            <div>○ 项目（3）</div>
+            <div>○ 资料库（W3 预留）</div>
+            <div>○ AI 工作区</div>
+            <hr style="border:none;border-top:1px solid #d5d8cd;margin:10px 0;"/>
+            <div style="color:#62685b;">⌘K 搜索 · ⚙ 设置</div>
+            <div style="color:#62685b;">☀ 日间 · 同学</div>
+          </div>
+          <div class="sketch-pane">
+            <h4>主焦点区：12 月 17 日 周四 · 下午有 2.5h 完整留白</h4>
+            <div style="border:1px solid #2f5d50;border-radius:6px;padding:7px 10px;color:#62685b;margin-bottom:10px;background:#fbfaf6;">
+              + 记一件事，或直接粘贴一条通知（回车保存 / Tab 交给 AI 解析）
+            </div>
+            <div style="margin-bottom:8px;"><strong>今日时间线（固定日程）</strong></div>
+            <div style="background:#f3f5f1;padding:6px 8px;border-left:3px solid #2f5d50;border-radius:4px;margin-bottom:10px;">
+              14:30 生物楼 204 小组讨论 · 1h<br/>
+              <span style="color:#2f5d50;">15:30–18:00 完整留白 2.5h（适合推进课程论文）</span>
+            </div>
+            <div style="margin-bottom:6px;"><strong>今日必做与逾期（仅 1 处出现）</strong></div>
+            <div>☐ 完善首页布局 <span style="color:#88601e;float:right;">20:00 截止 · Will 客户端</span></div>
+          </div>
+          <div class="sketch-pane">
+            <h4>右侧参考栏（不与左栏重复）</h4>
+            <div style="margin-bottom:8px;"><strong>未来 3 天截止（不含今天）</strong></div>
+            <div style="margin-bottom:10px;">• 整理课程报告 <span style="color:#62685b;">12/19</span></div>
+            <hr style="border:none;border-top:1px solid #e2dfd7;margin:10px 0;"/>
+            <div style="margin-bottom:8px;"><strong>继续最近的项目</strong></div>
+            <div>Will 客户端 <span style="float:right;color:#62685b;">1/4</span></div>
+            <div style="height:4px;background:#e2dfd7;border-radius:2px;margin:4px 0 8px;"><div style="width:25%;height:100%;background:#2f5d50;border-radius:2px;"></div></div>
+            <div>课程与学习 <span style="float:right;color:#62685b;">0/1</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. 给你的审美与设计学习指南 -->
+    <section id="sec-learn">
+      <h2>9. 给你的产品设计与审美学习指南（结合 Will 真实案例）</h2>
+      <p>审美不是玄学，而是<strong>可被拆解的视觉物理学与认知心理学规律</strong>。下面从 Will 的真实界面中挑出 4 个最具教学价值的案例，帮你建立自己的"诊断之眼"。</p>
+
+      <!-- Lesson 1 -->
+      <div class="lesson-card">
+        <h3 style="margin-top:0;">案例一：从「卡片套卡片（Box-in-Box）」到「留白与发丝线」</h3>
+        <div class="lesson-grid">
+          <div>
+            <p><strong>现状对比：</strong>对比 <code>P1</code> 和 <code>V2</code> 的首页与日历。P1 中每个大块有白底圆角框，里面的每个日期小格又有灰边圆角框，每条任务再套胶囊框——这就是 Impeccable 重点批评的典型 <strong>AI Slop：过度容器化</strong>。</p>
+            <p><strong>为什么会显廉价？</strong>人类视觉系统会自动计算界面上的"边线总数（Visual Noise）"。当边框和圆角过多时，眼睛必须先过滤掉几十条无意义的框线，才能读到真正重要的文字。</p>
+            <p><strong>优秀产品如何做：</strong>Things 3 与 Todoist 用<strong>间距（亲密性原则）+ 极淡发丝线（1px 7% 透明度）</strong>代替框线；只有真正需要点击或浮起的元素才给表面填充。</p>
+            <p><strong>取舍与迁移规律：</strong>去卡片化并不是"一刀切消灭所有背景色"——V2 夜间模式就因为全页底色过于接近而略显平淡。正确法则：<strong>用 2–3 级微弱表面明度差（画布 → 浮层/焦点区）+ 明确留白梯度（组内 8px，组间 28px）</strong>，即可既干净又有层次。</p>
+          </div>
+          <figure class="shot">
+            <img src="screenshots/p1-win/05-calendar-light-1440.png" alt="P1 日历过度框线" />
+            <figcaption><strong>反面教材（P1 日历）：</strong>外框 + 35 个日期子框 + 胶囊框 = 视觉噪声极高，文字空间被框线和内边距吃掉大半。</figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <!-- Lesson 2 -->
+      <div class="lesson-card">
+        <h3 style="margin-top:0;">案例二：「主操作稀缺原则」与顶栏按钮膨胀</h3>
+        <div class="lesson-grid">
+          <div>
+            <p><strong>现状问题：</strong>在 P1 中，顶栏同时出现了两个高饱和蓝色实心主按钮（<code>+ 快速添加</code> 和 <code>⚡ AI 助手</code>）；V2 已经非常聪明地把 <code>AI 助手</code> 降级成了次要描边按钮，但顶栏仍并排着 5 个元素（示例标签、同学、快速添加、日间、AI 助手）。</p>
+            <p><strong>为什么会产生压迫感？</strong>设计学里有一条铁律：<strong>如果屏幕上有两个"最重要"的按钮，那就等于没有最重要的按钮</strong>（希克定律 Hick's Law：选项越多，决策越慢）。此外，低频全局操作（切换主题、查看个人资料、示例标签）与高频核心操作（快速添加）混在同一行，会稀释视觉重心。</p>
+            <p><strong>优秀产品如何做：</strong>Linear 与 Things 3 严格遵循"<strong>一屏最多 1 处品牌强调色</strong>"；低频设置（主题、个人头像）沉淀在左侧栏最底部，顶栏只留给当前页面的上下文操作。</p>
+            <p><strong>迁移规律：</strong>下次审查任何页面，拿出一支假想的红笔圈出所有彩色按钮和顶部按钮——如果顶栏超过 3 个控件，或同一视口出现 ≥2 个实心主按钮，就一定该做减法了。</p>
+          </div>
+          <figure class="shot">
+            <img src="screenshots/v2/09b-ai-workspace-drafts-1440.png" alt="V2 AI工作区顶栏冗余" />
+            <figcaption><strong>诊断图（V2 AI 工作区）：</strong>用户已经身处 AI 工作区，右上角却依然并排 5 个全局控件且包含「AI 助手」抽屉按钮，导致心智重复。</figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <!-- Lesson 3 -->
+      <div class="lesson-card">
+        <h3 style="margin-top:0;">案例三：字阶标尺（Type Scale）与中文字重克制</h3>
+        <div class="lesson-grid">
+          <div>
+            <p><strong>现状数据：</strong>通过自动化 DOM 采样发现，Will 单个页面内竟然同时出现了 <strong>10–11 种不同字号</strong>（<code>10px, 11px, 12px, 13px, 13.33px, 14px, 15px, 16px, 17px, 18px, 20px, 21px, 22px</code>），而且模块标题普遍用 <code>font-weight: 700</code>（在 Windows 微软雅黑下 700 会略显粗笨发虚）。</p>
+            <p><strong>为什么会显得"不够精致"？</strong>人眼分辨不出 13px 和 14px、17px 和 18px 的层级意图，只会潜意识觉得"页面有点散、像拼出来的"。</p>
+            <p><strong>优秀产品如何做：</strong>全站死守 <strong>4–5 级字阶</strong>（例如：<code>12px</code> 元数据 / <code>14px</code> 正文与任务标题 / <code>16px</code> 区块小标题 / <code>22px</code> 页面大标题 / <code>28px</code> 核心统计数字），数字开启 <code>font-variant-numeric: tabular-nums</code>，中文标题字重控制在 <code>500–600</code>（参考 Linear DESIGN.md 的 <em>"CJK titles never 600+"</em>）。</p>
+            <p><strong>迁移规律：</strong>在 CSS 里只定义 5 个 <code>--font-size-*</code> 变量，禁止在组件里随手写 <code>13px</code>、<code>15px</code>、<code>17px</code> 这类"中间数"。</p>
+          </div>
+          <div class="card" style="background:var(--surface-soft);">
+            <div class="card-title">Will 实测字号 vs 推荐 5 级字阶</div>
+            <p style="font-size:13px;"><strong>当前 V2 实测（10 种）：</strong><br/><code>11px / 12px / 13px / 13.33px / 14px / 16px / 17px / 20px / 21px / 22px</code></p>
+            <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;"/>
+            <p style="font-size:13px;margin-bottom:6px;"><strong>推荐收敛为 5 级：</strong></p>
+            <div style="font-size:24px;font-weight:600;line-height:1.3;">24px 页面主标题 (600)</div>
+            <div style="font-size:16px;font-weight:600;line-height:1.4;margin-top:6px;">16px 区块标题 (600)</div>
+            <div style="font-size:14px;font-weight:400;line-height:1.5;margin-top:4px;">14px 任务正文与对话内容 (400)</div>
+            <div style="font-size:12px;color:var(--ink-3);margin-top:4px;">12px 日期、项目标签、辅助说明 (400/500)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lesson 4 -->
+      <div class="lesson-card">
+        <h3 style="margin-top:0;">案例四：把"表单控件"请出"高频展示卡片"</h3>
+        <div class="lesson-grid">
+          <div>
+            <p><strong>现状问题：</strong>在 V2 的项目看板中，每张任务卡片里都直接嵌入了一个带边框和向下箭头的 AntD <code>Select</code> 下拉框（<code>待处理 v</code>）；同时手动添加弹窗每次都要弹出 6 个表单项的大 Modal。</p>
+            <p><strong>为什么会显"工具后台味"？</strong>输入框、下拉框属于<strong>高交互重量的表单控件</strong>，天生带有"填写/汇报"的心理压力。如果每张浏览型卡片里都常驻一个下拉框，界面就会瞬间从"任务看板"变成"后台审批表"。</p>
+            <p><strong>优秀产品如何做：</strong>Linear 和 Plane 在看板卡片上只放一个 14px 的小状态圆环图标（或支持直接拖拽卡片到另一列），只有鼠标悬停或点击小图标时才弹出轻量状态菜单；录入任务优先支持列表底部行内直接输入。</p>
+            <p><strong>迁移规律：</strong>遵循<strong>渐进式披露（Progressive Disclosure）</strong>——默认只展示阅读所需的最少信息，把编辑控件藏在 hover、点击触发或拖拽手势之后。</p>
+          </div>
+          <figure class="shot">
+            <img src="screenshots/v2/10-quick-add-manual-1440.png" alt="V2 手动添加大弹窗" />
+            <figcaption><strong>诊断图（V2 手动添加弹窗）：</strong>记一条简单待办也要面对 6 个表单栏位且日期框禁用了键盘输入，适合"编辑详情"，但作为"快速添加"过重。</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <footer style="border-top:1px solid var(--border);padding-top:20px;color:var(--ink-3);font-size:13px;">
+      Will 项目独立 UI/UX 审查报告 · 交付目录：<code>will-ux-review/</code> · 原始工程目录 <code>will-demo-repo/</code> 与 <code>will-worktrees/</code> 均保持只读零修改。
+    </footer>
+  </main>
+</div>
+
+<div class="lightbox" id="lightbox">
+  <img src="" alt="" id="lightbox-img" />
+  <div class="lightbox-cap" id="lightbox-cap"></div>
+</div>
+
+<script>
+  // Tabs
+  document.querySelectorAll('.tabs').forEach((group) => {
+    const btns = group.querySelectorAll('.tab-btn');
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        btns.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.tab;
+        const section = group.closest('section');
+        section.querySelectorAll('.tab-panel').forEach((p) => {
+          p.classList.toggle('active', p.id === target);
+        });
+      });
+    });
+  });
+
+  // Lightbox
+  const lb = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lightbox-img');
+  const lbCap = document.getElementById('lightbox-cap');
+  document.querySelectorAll('figure.shot img').forEach((img) => {
+    img.addEventListener('click', () => {
+      lbImg.src = img.src;
+      lbCap.textContent = img.closest('figure').querySelector('strong')?.textContent || img.alt;
+      lb.classList.add('open');
+    });
+  });
+  lb.addEventListener('click', () => lb.classList.remove('open'));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') lb.classList.remove('open');
+  });
+</script>
+</body>
+</html>
